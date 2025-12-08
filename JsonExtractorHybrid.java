@@ -40,7 +40,14 @@ public class JsonExtractorHybrid {
         } else {
             // Простой случай - ключ верхнего уровня
             JsonElement element = cachedJsonObject.get(key);
-            return element != null ? getJsonValueAsString(element) : null;
+            if (element == null) {
+                return null;
+            }
+            // Для строковых значений возвращаем без кавычек, для остальных - как есть
+            if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+                return element.getAsJsonPrimitive().getAsString();
+            }
+            return element.toString();
         }
     }
     
@@ -89,7 +96,11 @@ public class JsonExtractorHybrid {
             if (current == null) {
                 fail("Не найден путь: " + key + " - результат null после обработки пути");
             }
-            return getJsonValueAsString(current);
+            // Для строковых значений возвращаем без кавычек, для остальных - как есть
+            if (current.isJsonPrimitive() && current.getAsJsonPrimitive().isString()) {
+                return current.getAsJsonPrimitive().getAsString();
+            }
+            return current.toString();
         } catch (NumberFormatException e) {
             fail("Не найден путь: " + key + " - ошибка парсинга индекса массива: " + e.getMessage());
             throw new AssertionError(); // Этот код недостижим, но нужен для компиляции
@@ -97,30 +108,6 @@ public class JsonExtractorHybrid {
             fail("Не найден путь: " + key + " - ошибка при обработке пути: " + e.getMessage());
             throw new AssertionError(); // Этот код недостижим, но нужен для компиляции
         }
-    }
-    
-    /**
-     * Преобразует JSON элемент в строку, убирая кавычки для строковых значений.
-     * 
-     * @param element JSON элемент
-     * @return строковое представление значения без кавычек для строк
-     */
-    private String getJsonValueAsString(JsonElement element) {
-        if (element == null) {
-            return null;
-        }
-        if (element.isJsonPrimitive()) {
-            com.google.gson.JsonPrimitive primitive = element.getAsJsonPrimitive();
-            if (primitive.isString()) {
-                // Для строк возвращаем значение без кавычек
-                return primitive.getAsString();
-            } else {
-                // Для чисел и булевых значений возвращаем как есть
-                return primitive.toString();
-            }
-        }
-        // Для объектов и массивов возвращаем JSON строку
-        return element.toString();
     }
     
     /**
