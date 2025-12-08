@@ -44,10 +44,10 @@ public class JsonExtractorOptimized {
      * Оптимизированная версия с эффективным парсингом пути.
      * Путь разбивается на части один раз за вызов.
      */
-    private String extractNestedValue(JsonObject root, String path) {
+    private String extractNestedValue(JsonObject root, String key) {
         try {
             // Парсим путь в список операций
-            List<PathSegment> segments = parsePath(path);
+            List<PathSegment> segments = parsePath(key);
             
             JsonElement current = root;
             
@@ -60,11 +60,11 @@ public class JsonExtractorOptimized {
                         if (index >= 0 && index < array.size()) {
                             current = array.get(index);
                         } else {
-                            fail("Не найден путь: " + path + " (индекс " + index + " выходит за границы массива размером " + array.size() + ")");
+                            fail("Не найден путь: " + key + " - индекс " + index + " выходит за границы массива (размер массива: " + array.size() + ")");
                             return null;
                         }
                     } else {
-                        fail("Не найден путь: " + path + " (ожидался массив, но найден: " + current.getClass().getSimpleName() + ")");
+                        fail("Не найден путь: " + key + " - ожидался массив для доступа по индексу [" + segment.getIndex() + "], но найден тип: " + getJsonElementType(current));
                         return null;
                     }
                 } else {
@@ -73,61 +73,86 @@ public class JsonExtractorOptimized {
                         JsonObject obj = current.getAsJsonObject();
                         current = obj.get(segment.getKey());
                         if (current == null) {
-                            fail("Не найден путь: " + path + " (ключ '" + segment.getKey() + "' отсутствует в объекте)");
+                            fail("Не найден путь: " + key + " - ключ '" + segment.getKey() + "' отсутствует в объекте");
                             return null;
                         }
                     } else {
-                        fail("Не найден путь: " + path + " (ожидался объект, но найден: " + current.getClass().getSimpleName() + ")");
+                        fail("Не найден путь: " + key + " - ожидался объект для доступа к ключу '" + segment.getKey() + "', но найден тип: " + getJsonElementType(current));
                         return null;
                     }
                 }
             }
             
             if (current == null) {
-                fail("Не найден путь: " + path + " (результат null)");
+                fail("Не найден путь: " + key + " - результат null после обработки пути");
             }
             return current != null ? current.toString() : null;
+        } catch (NumberFormatException e) {
+            fail("Не найден путь: " + key + " - ошибка парсинга индекса массива: " + e.getMessage());
+            return null;
         } catch (Exception e) {
-            fail("Не найден путь: " + path + " (ошибка при обработке: " + e.getMessage() + ")");
+            fail("Не найден путь: " + key + " - ошибка при обработке пути: " + e.getMessage());
             return null;
         }
+    }
+    
+    /**
+     * Возвращает тип JSON элемента для отладки.
+     */
+    private String getJsonElementType(JsonElement element) {
+        if (element == null) {
+            return "null";
+        }
+        if (element.isJsonObject()) {
+            return "JsonObject";
+        }
+        if (element.isJsonArray()) {
+            return "JsonArray";
+        }
+        if (element.isJsonPrimitive()) {
+            return "JsonPrimitive (" + element.getAsJsonPrimitive().getAsString() + ")";
+        }
+        if (element.isJsonNull()) {
+            return "JsonNull";
+        }
+        return element.getClass().getSimpleName();
     }
     
     /**
      * Парсит путь на сегменты эффективным способом.
      * Использует простой итеративный подход без регулярных выражений.
      */
-    private List<PathSegment> parsePath(String path) {
+    private List<PathSegment> parsePath(String key) {
         List<PathSegment> segments = new ArrayList<>();
         int i = 0;
         
-        while (i < path.length()) {
+        while (i < key.length()) {
             // Пропускаем точку
-            if (path.charAt(i) == '.') {
+            if (key.charAt(i) == '.') {
                 i++;
                 continue;
             }
             
             // Извлекаем ключ
             int keyStart = i;
-            while (i < path.length() && path.charAt(i) != '.' && path.charAt(i) != '[') {
+            while (i < key.length() && key.charAt(i) != '.' && key.charAt(i) != '[') {
                 i++;
             }
-            String key = path.substring(keyStart, i);
+            String pathKey = key.substring(keyStart, i);
             
-            if (!key.isEmpty()) {
-                segments.add(new PathSegment(key));
+            if (!pathKey.isEmpty()) {
+                segments.add(new PathSegment(pathKey));
             }
             
             // Обработка индекса массива
-            if (i < path.length() && path.charAt(i) == '[') {
+            if (i < key.length() && key.charAt(i) == '[') {
                 i++; // пропускаем '['
                 int indexStart = i;
-                while (i < path.length() && path.charAt(i) != ']') {
+                while (i < key.length() && key.charAt(i) != ']') {
                     i++;
                 }
-                if (i < path.length()) {
-                    int index = Integer.parseInt(path.substring(indexStart, i));
+                if (i < key.length()) {
+                    int index = Integer.parseInt(key.substring(indexStart, i));
                     segments.add(new PathSegment(index));
                     i++; // пропускаем ']'
                 }
