@@ -6,6 +6,8 @@ import org.apache.commons.text.StringEscapeUtils;
 import java.util.ArrayList;
 import java.util.List;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Оптимизированная версия JsonExtractor с предкомпилированными путями и кэшированием.
  */
@@ -58,9 +60,11 @@ public class JsonExtractorOptimized {
                         if (index >= 0 && index < array.size()) {
                             current = array.get(index);
                         } else {
+                            fail("Не найден путь: " + path + " (индекс " + index + " выходит за границы массива размером " + array.size() + ")");
                             return null;
                         }
                     } else {
+                        fail("Не найден путь: " + path + " (ожидался массив, но найден: " + current.getClass().getSimpleName() + ")");
                         return null;
                     }
                 } else {
@@ -69,16 +73,22 @@ public class JsonExtractorOptimized {
                         JsonObject obj = current.getAsJsonObject();
                         current = obj.get(segment.getKey());
                         if (current == null) {
+                            fail("Не найден путь: " + path + " (ключ '" + segment.getKey() + "' отсутствует в объекте)");
                             return null;
                         }
                     } else {
+                        fail("Не найден путь: " + path + " (ожидался объект, но найден: " + current.getClass().getSimpleName() + ")");
                         return null;
                     }
                 }
             }
             
+            if (current == null) {
+                fail("Не найден путь: " + path + " (результат null)");
+            }
             return current != null ? current.toString() : null;
         } catch (Exception e) {
+            fail("Не найден путь: " + path + " (ошибка при обработке: " + e.getMessage() + ")");
             return null;
         }
     }

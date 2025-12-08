@@ -4,6 +4,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.apache.commons.text.StringEscapeUtils;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 public class JsonExtractor {
     
     /**
@@ -61,9 +63,11 @@ public class JsonExtractor {
                         JsonObject obj = current.getAsJsonObject();
                         current = obj.get(key);
                         if (current == null) {
+                            fail("Не найден путь: " + path + " (ключ '" + key + "' отсутствует в объекте)");
                             return null;
                         }
                     } else {
+                        fail("Не найден путь: " + path + " (ожидался объект, но найден: " + current.getClass().getSimpleName() + ")");
                         return null;
                     }
                 }
@@ -88,19 +92,26 @@ public class JsonExtractor {
                             if (index >= 0 && index < array.size()) {
                                 current = array.get(index);
                             } else {
+                                fail("Не найден путь: " + path + " (индекс " + index + " выходит за границы массива размером " + array.size() + ")");
                                 return null;
                             }
                         } else {
+                            fail("Не найден путь: " + path + " (ожидался массив, но найден: " + current.getClass().getSimpleName() + ")");
                             return null;
                         }
                     } else {
+                        fail("Не найден путь: " + path + " (незакрытая квадратная скобка)");
                         return null; // незакрытая скобка
                     }
                 }
             }
             
+            if (current == null) {
+                fail("Не найден путь: " + path + " (результат null)");
+            }
             return current != null ? current.toString() : null;
         } catch (Exception e) {
+            fail("Не найден путь: " + path + " (ошибка при обработке: " + e.getMessage() + ")");
             return null;
         }
     }

@@ -6,6 +6,8 @@ import org.apache.commons.text.StringEscapeUtils;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 
+import static org.junit.jupiter.api.Assertions.fail;
+
 /**
  * Гибридная версия с кэшированием парсинга путей и JSON объектов.
  * Оптимизирована для высоконагруженных сценариев.
@@ -60,9 +62,11 @@ public class JsonExtractorHybrid {
                         if (index >= 0 && index < array.size()) {
                             current = array.get(index);
                         } else {
+                            fail("Не найден путь: " + path + " (индекс " + index + " выходит за границы массива размером " + array.size() + ")");
                             return null;
                         }
                     } else {
+                        fail("Не найден путь: " + path + " (ожидался массив, но найден: " + current.getClass().getSimpleName() + ")");
                         return null;
                     }
                 } else {
@@ -70,16 +74,22 @@ public class JsonExtractorHybrid {
                         JsonObject obj = current.getAsJsonObject();
                         current = obj.get(op.getKey());
                         if (current == null) {
+                            fail("Не найден путь: " + path + " (ключ '" + op.getKey() + "' отсутствует в объекте)");
                             return null;
                         }
                     } else {
+                        fail("Не найден путь: " + path + " (ожидался объект, но найден: " + current.getClass().getSimpleName() + ")");
                         return null;
                     }
                 }
             }
             
+            if (current == null) {
+                fail("Не найден путь: " + path + " (результат null)");
+            }
             return current != null ? current.toString() : null;
         } catch (Exception e) {
+            fail("Не найден путь: " + path + " (ошибка при обработке: " + e.getMessage() + ")");
             return null;
         }
     }
