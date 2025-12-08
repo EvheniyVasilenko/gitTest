@@ -43,6 +43,12 @@ public class JsonExtractorOptimized {
     /**
      * Оптимизированная версия с эффективным парсингом пути.
      * Путь разбивается на части один раз за вызов.
+     * Метод либо возвращает найденное значение, либо падает с ошибкой через fail().
+     * 
+     * @param root корневой JSON объект
+     * @param key путь к значению
+     * @return строковое представление найденного значения
+     * @throws AssertionError если путь не найден или произошла ошибка обработки
      */
     private String extractNestedValue(JsonObject root, String key) {
         try {
@@ -61,11 +67,9 @@ public class JsonExtractorOptimized {
                             current = array.get(index);
                         } else {
                             fail("Не найден путь: " + key + " - индекс " + index + " выходит за границы массива (размер массива: " + array.size() + ")");
-                            return null;
                         }
                     } else {
                         fail("Не найден путь: " + key + " - ожидался массив для доступа по индексу [" + segment.getIndex() + "], но найден тип: " + getJsonElementType(current));
-                        return null;
                     }
                 } else {
                     // Доступ к ключу объекта
@@ -74,11 +78,9 @@ public class JsonExtractorOptimized {
                         current = obj.get(segment.getKey());
                         if (current == null) {
                             fail("Не найден путь: " + key + " - ключ '" + segment.getKey() + "' отсутствует в объекте");
-                            return null;
                         }
                     } else {
                         fail("Не найден путь: " + key + " - ожидался объект для доступа к ключу '" + segment.getKey() + "', но найден тип: " + getJsonElementType(current));
-                        return null;
                     }
                 }
             }
@@ -86,13 +88,13 @@ public class JsonExtractorOptimized {
             if (current == null) {
                 fail("Не найден путь: " + key + " - результат null после обработки пути");
             }
-            return current != null ? current.toString() : null;
+            return current.toString();
         } catch (NumberFormatException e) {
             fail("Не найден путь: " + key + " - ошибка парсинга индекса массива: " + e.getMessage());
-            return null;
+            throw new AssertionError(); // Этот код недостижим, но нужен для компиляции
         } catch (Exception e) {
             fail("Не найден путь: " + key + " - ошибка при обработке пути: " + e.getMessage());
-            return null;
+            throw new AssertionError(); // Этот код недостижим, но нужен для компиляции
         }
     }
     

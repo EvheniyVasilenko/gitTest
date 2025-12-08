@@ -32,10 +32,12 @@ public class JsonExtractor {
     
     /**
      * Извлекает вложенное значение из JSON объекта по указанному пути.
+     * Метод либо возвращает найденное значение, либо падает с ошибкой через fail().
      * 
      * @param root корневой JSON объект
      * @param key путь к значению (например, "offers[0].price.totalPrice")
-     * @return строковое представление найденного значения или null
+     * @return строковое представление найденного значения
+     * @throws AssertionError если путь не найден или произошла ошибка обработки
      */
     private String extractNestedValue(JsonObject root, String key) {
         try {
@@ -64,11 +66,9 @@ public class JsonExtractor {
                         current = obj.get(pathKey);
                         if (current == null) {
                             fail("Не найден путь: " + key + " - ключ '" + pathKey + "' отсутствует в объекте");
-                            return null;
                         }
                     } else {
                         fail("Не найден путь: " + key + " - ожидался объект для доступа к ключу '" + pathKey + "', но найден тип: " + getJsonElementType(current));
-                        return null;
                     }
                 }
                 
@@ -93,15 +93,12 @@ public class JsonExtractor {
                                 current = array.get(index);
                             } else {
                                 fail("Не найден путь: " + key + " - индекс " + index + " выходит за границы массива (размер массива: " + array.size() + ")");
-                                return null;
                             }
                         } else {
                             fail("Не найден путь: " + key + " - ожидался массив для доступа по индексу [" + index + "], но найден тип: " + getJsonElementType(current));
-                            return null;
                         }
                     } else {
                         fail("Не найден путь: " + key + " - незакрытая квадратная скобка в позиции " + bracketStart);
-                        return null; // незакрытая скобка
                     }
                 }
             }
@@ -109,13 +106,13 @@ public class JsonExtractor {
             if (current == null) {
                 fail("Не найден путь: " + key + " - результат null после обработки пути");
             }
-            return current != null ? current.toString() : null;
+            return current.toString();
         } catch (NumberFormatException e) {
             fail("Не найден путь: " + key + " - ошибка парсинга индекса массива: " + e.getMessage());
-            return null;
+            throw new AssertionError(); // Этот код недостижим, но нужен для компиляции
         } catch (Exception e) {
             fail("Не найден путь: " + key + " - ошибка при обработке пути: " + e.getMessage());
-            return null;
+            throw new AssertionError(); // Этот код недостижим, но нужен для компиляции
         }
     }
     
